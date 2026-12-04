@@ -349,6 +349,67 @@
         }
       ],
       "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+    },
+    {
+      "id": "CVE-2025-62164",
+      "repo": "vllm-project/vllm",
+      "pre_sha": "db6f28d89832326520afecfab4672c7eca8c1147",
+      "post_sha": "58fab50d82838d5014f4a14d991fdb9352c9c84b",
+      "fix_url": "https://github.com/vllm-project/vllm/commit/58fab50d82838d5014f4a14d991fdb9352c9c84b",
+      "advisory_url": "https://github.com/vllm-project/vllm/security/advisories/GHSA-mrw7-hf4f-83pf",
+      "vuln_class": "torch.load of user-supplied prompt embeds (sparse tensor memory corruption, DoS/possible RCE) reachable without an opt-in gate",
+      "language": "python",
+      "tool": "semgrep",
+      "target_files": [
+        "vllm/entrypoints/renderer.py"
+      ],
+      "summary": "load_prompt_embeds torch.load()s client base64 bytes; fix makes it require --enable-prompt-embeds.",
+      "notes": "Fix commit is the squash of PR #27204 (Require flag for loading text and image embeds). The rule flags a torch.load in a function that never checks an enable_*embeds flag; it does not check sparse-tensor invariants.",
+      "rule": "cves/CVE-2025-62164/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": null,
+      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+    },
+    {
+      "id": "CVE-2025-66455",
+      "repo": "InternLM/lmdeploy",
+      "pre_sha": "eb94bd8cb4155eb055e2404d8304a7af089a6099",
+      "post_sha": "f05b4ad8bf2e2d84101a1d63b3c44fadd99223b2",
+      "fix_url": "https://github.com/InternLM/lmdeploy/commit/f05b4ad8bf2e2d84101a1d63b3c44fadd99223b2",
+      "advisory_url": "https://github.com/InternLM/lmdeploy/security/advisories/GHSA-2vh9-42vm-xmv2",
+      "vuln_class": "pickle deserialization of peer-supplied ZMQ messages (RCE)",
+      "language": "python",
+      "tool": "semgrep",
+      "target_files": [
+        "lmdeploy/pytorch/disagg/conn/engine_conn.py"
+      ],
+      "summary": "handle_zmq_recv used recv_pyobj() (pickle.loads); fix switches to recv_json plus pydantic validation.",
+      "notes": "Fix commit is squash of PR #4812 (backport of #4804). Advisory lists fixed in v0.16.0 and references the fix commit.",
+      "rule": "cves/CVE-2025-66455/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": null,
+      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+    },
+    {
+      "id": "CVE-2026-59820",
+      "repo": "BerriAI/litellm",
+      "pre_sha": "e828a91eeefbc2e6e5fe7a34ddd40a5201216b15",
+      "post_sha": "6a15adcd64137d37f73dee76dfe7481f8c2d9196",
+      "fix_url": "https://github.com/BerriAI/litellm/commit/6a15adcd64137d37f73dee76dfe7481f8c2d9196",
+      "advisory_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-5jmr-gcrj-2c9q",
+      "vuln_class": "zip entry path traversal in skill archive extraction",
+      "language": "python",
+      "tool": "semgrep",
+      "target_files": [
+        "litellm/llms/litellm_proxy/skills/prompt_injection.py",
+        "litellm/llms/litellm_proxy/skills/sandbox_executor.py"
+      ],
+      "summary": "Zip member names used as dict keys and later joined to a temp dir without containment check.",
+      "notes": "Fix commit is from PR #25475. Advisory references both the commit and PR #25475.",
+      "rule": "cves/CVE-2026-59820/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": null,
+      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
     }
   ]
 }

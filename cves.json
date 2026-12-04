@@ -172,6 +172,44 @@
       "codeql_language": "python",
       "fix_confirmed_by_advisory": false,
       "noise_notes": "Whole tree: 8 other pickle.load sites (Semgrep) and 11 (CodeQL), mostly trusted local files."
+    },
+    {
+      "id": "CVE-2024-2029",
+      "repo": "mudler/LocalAI",
+      "pre_sha": "c1966af2cf1d9664aa858cf2c858a2f6d308a51e",
+      "post_sha": "31a4c9c9d3abc58de2bdc5305419181c8b33eb1c",
+      "fix_url": "https://github.com/mudler/LocalAI/commit/31a4c9c9d3abc58de2bdc5305419181c8b33eb1c",
+      "advisory_url": "https://github.com/advisories/GHSA-wx43-g55g-2jf4",
+      "vuln_class": "OS command injection: sh -c with unsanitized file names (audioToWav)",
+      "target_files": [
+        "backend/go/transcribe/transcript.go"
+      ],
+      "summary": "audioToWav built `ffmpeg -i <src> ... <dst>` with fmt.Sprintf and ran it through /bin/sh -c; fix passes an argv slice to exec.Command with no shell.",
+      "notes": "Fixed in 2.10.0. Post still passes src as an ffmpeg argv element (option injection if a name starts with '-'), which the rule intentionally does not claim.",
+      "rule": "cves/CVE-2024-2029/rule.yaml",
+      "noise_notes": "Whole post-patch tree: 0 findings.",
+      "language": "go",
+      "tool": "semgrep",
+      "fix_confirmed_by_advisory": true
+    },
+    {
+      "id": "CVE-2024-5182",
+      "repo": "mudler/LocalAI",
+      "pre_sha": "a58ff00ab1cfcad4bf109b83823db1e2807999e4",
+      "post_sha": "1a3dedece06cab1acc3332055d285ac540a47f0e",
+      "fix_url": "https://github.com/mudler/LocalAI/commit/1a3dedece06cab1acc3332055d285ac540a47f0e",
+      "advisory_url": "https://github.com/advisories/GHSA-cpcx-r2gq-x893",
+      "vuln_class": "path traversal: unvalidated model/backend fields in loaded configs (arbitrary file delete)",
+      "target_files": [
+        "core/config/backend_config_loader.go"
+      ],
+      "summary": "Configs read from YAML were stored in the loader without checking Model/Backend for '..' or absolute paths; model deletion then removed the referenced file. Fix adds BackendConfig.Validate() and gates every store on it.",
+      "notes": "The advisory-named commit is titled 'bump grpcio' (#2362) but also contains the Validate() change; the deletion code in pkg/gallery and core/services/gallery.go is unchanged, so the rule detects the missing validation gate, not a source-to-os.Remove taint flow. Fixed in 2.16.0.",
+      "rule": "cves/CVE-2024-5182/rule.yaml",
+      "noise_notes": "Whole post-patch tree: 0 findings.",
+      "language": "go",
+      "tool": "semgrep",
+      "fix_confirmed_by_advisory": true
     }
   ]
 }

@@ -228,29 +228,27 @@
       "notes": "Shares fix commit b72942fa (tag b3561) with CVE-2024-42478.",
       "rule": "cves/CVE-2024-42479/rule.yaml",
       "fix_confirmed_by_advisory": true,
-      "fix_regions": [
-        {
-          "file": "ggml/src/ggml-rpc.cpp",
-          "start": 916,
-          "end": 918
-        },
-        {
-          "file": "ggml/src/ggml-rpc.cpp",
-          "start": 947,
-          "end": 949
-        },
-        {
-          "file": "ggml/src/ggml-rpc.cpp",
-          "start": 939,
-          "end": 941
-        },
-        {
-          "file": "ggml/src/ggml-rpc.cpp",
-          "start": 981,
-          "end": 983
-        }
-      ],
-      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+      "fix_regions": {
+        "pre": [
+          {
+            "file": "ggml/src/ggml-rpc.cpp",
+            "start": 893,
+            "end": 952
+          }
+        ],
+        "post": [
+          {
+            "file": "ggml/src/ggml-rpc.cpp",
+            "start": 905,
+            "end": 986
+          }
+        ]
+      },
+      "noise_notes": "Whole post-patch tree: 0 findings. Rule is shared with CVE-2024-42478; only functions that call deserialize_tensor are in scope.",
+      "parse_error_benign": [
+        "GGML_LOG_ERROR(",
+        "GGML_PRINT_DEBUG("
+      ]
     },
     {
       "id": "CVE-2024-42478",
@@ -269,29 +267,27 @@
       "notes": "Shares fix commit b72942fa (tag b3561) with CVE-2024-42479; rule is the same as 42479 (copy), the row differs by advisory.",
       "rule": "cves/CVE-2024-42478/rule.yaml",
       "fix_confirmed_by_advisory": true,
-      "fix_regions": [
-        {
-          "file": "ggml/src/ggml-rpc.cpp",
-          "start": 916,
-          "end": 918
-        },
-        {
-          "file": "ggml/src/ggml-rpc.cpp",
-          "start": 947,
-          "end": 949
-        },
-        {
-          "file": "ggml/src/ggml-rpc.cpp",
-          "start": 939,
-          "end": 941
-        },
-        {
-          "file": "ggml/src/ggml-rpc.cpp",
-          "start": 981,
-          "end": 983
-        }
-      ],
-      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+      "fix_regions": {
+        "pre": [
+          {
+            "file": "ggml/src/ggml-rpc.cpp",
+            "start": 893,
+            "end": 952
+          }
+        ],
+        "post": [
+          {
+            "file": "ggml/src/ggml-rpc.cpp",
+            "start": 905,
+            "end": 986
+          }
+        ]
+      },
+      "noise_notes": "Whole post-patch tree: 0 findings. Same rule as CVE-2024-42479, so this row is not independent evidence.",
+      "parse_error_benign": [
+        "GGML_LOG_ERROR(",
+        "GGML_PRINT_DEBUG("
+      ]
     },
     {
       "id": "CVE-2026-27940",
@@ -310,19 +306,27 @@
       "notes": "Tag b8146 (patched version) is the fix commit.",
       "rule": "cves/CVE-2026-27940/rule.yaml",
       "fix_confirmed_by_advisory": true,
-      "fix_regions": [
-        {
-          "file": "ggml/src/gguf.cpp",
-          "start": 661,
-          "end": 664
-        },
-        {
-          "file": "ggml/src/gguf.cpp",
-          "start": 713,
-          "end": 741
-        }
-      ],
-      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+      "fix_regions": {
+        "pre": [
+          {
+            "file": "ggml/src/gguf.cpp",
+            "start": 319,
+            "end": 740
+          }
+        ],
+        "post": [
+          {
+            "file": "ggml/src/gguf.cpp",
+            "start": 372,
+            "end": 817
+          }
+        ]
+      },
+      "noise_notes": "Rule is limited to gguf.cpp, where the GGUF tensor count is attacker-controlled. Without that scope the pattern reported 14 post-patch hits elsewhere, all constant or internal counts (for example `2*ggml_tensor_overhead()` in ggml-opt.cpp) plus a few counts derived from an already validated GGUF (llama-adapter.cpp:250, mtmd/clip.cpp:1352); none triaged as exploitable.",
+      "parse_error_benign": [
+        "GGML_LOG_ERROR(",
+        "GGML_PRINT_DEBUG("
+      ]
     },
     {
       "id": "CVE-2026-21869",
@@ -348,7 +352,7 @@
           "end": 278
         }
       ],
-      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+      "noise_notes": "Whole post-patch tree: 0 findings. Rule only knows JSON keys containing `discard` or `shift`; sibling signed fields are not covered."
     },
     {
       "id": "CVE-2025-62164",
@@ -368,7 +372,7 @@
       "rule": "cves/CVE-2025-62164/rule.yaml",
       "fix_confirmed_by_advisory": true,
       "fix_regions": null,
-      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+      "noise_notes": "Rule is limited to entrypoints/. Without that scope it also reported vllm/model_executor/models/adapters.py:93, a `weights_only=True` load of local file bytes that is not a request path."
     },
     {
       "id": "CVE-2025-66455",
@@ -388,7 +392,7 @@
       "rule": "cves/CVE-2025-66455/rule.yaml",
       "fix_confirmed_by_advisory": true,
       "fix_regions": null,
-      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+      "noise_notes": "Whole post-patch tree: 0 findings."
     },
     {
       "id": "CVE-2026-59820",
@@ -409,7 +413,7 @@
       "rule": "cves/CVE-2026-59820/rule.yaml",
       "fix_confirmed_by_advisory": true,
       "fix_regions": null,
-      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+      "noise_notes": "Whole post-patch tree: 0 findings. Only the `d[n] = z.read(n)` loop form and the items()/open(..., 'wb') form are recognised."
     }
   ]
 }

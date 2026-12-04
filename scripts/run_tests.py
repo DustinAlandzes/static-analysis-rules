@@ -123,9 +123,15 @@ def evaluate(c, tool, finder):
         # Partial-parse spans overlapping a declared fix region (or anywhere in a target
         # file when the CVE declares no region) mean a 0 could be "unparsed", not "clean".
         regions = c.get("fix_regions")
+        if isinstance(regions, dict):  # per-variant regions: {"pre": [...], "post": [...]}
+            regions = regions.get(v)
+        # `parse_error_benign` lists substrings of single-line spans that are known not to
+        # hold a sink (logging macros whose PRIu64 string concatenation Semgrep cannot parse).
+        benign = c.get("parse_error_benign", [])
         unparsed = [e for e in LAST_PARSE_ERRORS if e[0] in targets and
                     (not regions or any(e[0] == r["file"] and e[1] <= r["end"] and e[2] >= r["start"]
-                                        for r in regions))]
+                                        for r in regions)) and
+                    not (e[1] == e[2] and any(b in source_line(cve, v, e[0], e[1]) for b in benign))]
         scoped = [f for f in allf if f[0] in targets]
         residual = []
         if v == "post":

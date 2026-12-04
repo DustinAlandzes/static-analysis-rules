@@ -14,7 +14,7 @@ Static-analysis rules for sixteen already-patched CVEs in fast-moving AI infrast
 | CVE-2024-2029 | LocalAI | Go | OS command injection via sh -c with file names | Semgrep | yes |
 | CVE-2024-5182 | LocalAI | Go | path traversal via unvalidated model/backend fields | Semgrep | yes |
 | CVE-2024-42479 | llama.cpp | C++ | RPC arbitrary memory write (set_tensor, no bounds check) | Semgrep | yes |
-| CVE-2024-42478 | llama.cpp | C++ | RPC arbitrary memory read (get_tensor, no bounds check) | Semgrep | yes |
+| CVE-2024-42478 | llama.cpp | C++ | RPC arbitrary memory read (get_tensor, no bounds check; same rule as CVE-2024-42479, not independent evidence) | Semgrep | yes |
 | CVE-2026-27940 | llama.cpp | C++ | integer overflow in GGUF mem_size (bypass of CVE-2025-53630) | Semgrep | yes |
 | CVE-2026-21869 | llama.cpp | C++ | negative client integer in context-shift loop | Semgrep | yes |
 | CVE-2025-62164 | vLLM | Python | torch.load of prompt embeds without opt-in gate | Semgrep | yes |
@@ -45,7 +45,7 @@ The first CodeQL run builds Python databases of the SGLang trees (about 1.5 minu
 
 ## What a pass means
 
-A CVE passes when its rule has at least one finding in the CVE's target files on the pre-patch tree and none there on the post-patch tree, and Semgrep reports no partial-parse error overlapping the fix site (`fix_regions` in `cves.json`, C++ rows). Rules run over the whole tree; findings in other files are reported as noise in `RESULTS.md` and do not affect pass/fail, so "silent on post-patch" means silent at the fixed sites, not across the whole tree. The `post_known_residual` exemption is pinned to a file, line number and full source line.
+A CVE passes when its rule has at least one finding in the CVE's target files on the pre-patch tree and none there on the post-patch tree, and Semgrep reports no partial-parse error overlapping the fix site (`fix_regions` in `cves.json`, C++ rows; regions may be per variant and cover whole target functions). Rules run over the whole tree; findings in other files are reported as noise in `RESULTS.md` and do not affect pass/fail, so "silent on post-patch" means silent at the fixed sites, not across the whole tree. The `post_known_residual` exemption is pinned to a file, line number and full source line.
 
 ## Limitations
 
@@ -67,7 +67,7 @@ Each Semgrep rule directory may ship `rule.<ext>` next to `rule.yaml`, annotated
 ## Batch 2 notes
 
 - Added nine CVEs: LocalAI (CVE-2024-2029, CVE-2024-5182), llama.cpp (CVE-2024-42479, CVE-2024-42478, CVE-2026-27940, CVE-2026-21869), vLLM (CVE-2025-62164), LMDeploy (CVE-2025-66455) and LiteLLM (CVE-2026-59820). All use Semgrep. CVE-2024-42478 and CVE-2024-42479 share one fix commit (b72942fa) and the same rule logic; the rows differ by advisory.
-- Substitutions: LocalAI, LMDeploy and LiteLLM replace the originally suggested Ollama/SGLang-only targets because they had advisories with linkable fix commits. `git clone` of upstream is blocked in the sandbox, so sources come from codeload tarballs.
+- Substitutions: LocalAI, LMDeploy and LiteLLM stand in for the Ollama and SGLang CVEs originally suggested, because they had advisories with linkable fix commits. `git clone` of upstream is blocked in the sandbox, so sources come from codeload tarballs.
 - Whole-tree noise: rules run over the entire tree, so findings outside the fixed files appear as noise in `RESULTS.md` and per-CVE `noise_notes`. They are leads, not confirmed bugs, and do not affect pass/fail.
 - Caveats: CVE-2024-5182's advisory-named commit is titled "bump grpcio" but contains the Validate() change. CVE-2024-2029's post-patch still passes file names as ffmpeg argv elements (option injection), which the rule does not cover. CVE-2025-62164's rule flags `torch.load` in functions that never check an opt-in flag, so it is a fix recognizer.
 - Clang Static Analyzer checkers were not built: the sandbox has no clang development headers or `scan-build`. CodeQL is used only for CVE-2026-3989.

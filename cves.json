@@ -25,7 +25,14 @@
       ],
       "summary": "llama_vocab::tokenize casts res.size() to int without checking the int32 limit; fix adds INT32_MIN overflow return.",
       "notes": "",
-      "rule": "cves/CVE-2025-52566/rule.yaml"
+      "rule": "cves/CVE-2025-52566/rule.yaml",
+      "fix_regions": [
+        {
+          "file": "src/llama-vocab.cpp",
+          "start": 3065,
+          "end": 3100
+        }
+      ]
     },
     {
       "id": "CVE-2025-49847",
@@ -42,7 +49,14 @@
       ],
       "summary": "_try_copy compares int32 length with size_t token size; fix aborts when size exceeds INT32_MAX.",
       "notes": "post_sha is a merge commit from a fork; pre_sha is its first parent (mainline).",
-      "rule": "cves/CVE-2025-49847/rule.yaml"
+      "rule": "cves/CVE-2025-49847/rule.yaml",
+      "fix_regions": [
+        {
+          "file": "src/llama-vocab.cpp",
+          "start": 2570,
+          "end": 2600
+        }
+      ]
     },
     {
       "id": "CVE-2025-53630",
@@ -59,7 +73,14 @@
       ],
       "summary": "ctx->size += GGML_PAD(ggml_nbytes(..)) with no overflow check; fix adds SIZE_MAX - size < padded check.",
       "notes": "",
-      "rule": "cves/CVE-2025-53630/rule.yaml"
+      "rule": "cves/CVE-2025-53630/rule.yaml",
+      "fix_regions": [
+        {
+          "file": "ggml/src/gguf.cpp",
+          "start": 630,
+          "end": 645
+        }
+      ]
     },
     {
       "id": "CVE-2024-37032",
@@ -117,7 +138,8 @@
       "post_known_residual": [
         {
           "file": "vllm/lora/models.py",
-          "line_contains": "lora_bin_file_path",
+          "line": 266,
+          "line_contains": "tensors = torch.load(lora_bin_file_path, map_location=device)",
           "reason": "The upstream fix commit left this torch.load call without weights_only=True. The rule flags it correctly; it is a genuine unpatched site, not a false positive."
         }
       ]

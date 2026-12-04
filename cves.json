@@ -210,6 +210,145 @@
       "language": "go",
       "tool": "semgrep",
       "fix_confirmed_by_advisory": true
+    },
+    {
+      "id": "CVE-2024-42479",
+      "repo": "ggml-org/llama.cpp",
+      "pre_sha": "6afd1a99dc9792096d4567ab9fa1ad530c81c6cd",
+      "post_sha": "b72942fac998672a79a1ae3c03b340f7e629980b",
+      "target_files": [
+        "ggml/src/ggml-rpc.cpp"
+      ],
+      "fix_url": "https://github.com/ggml-org/llama.cpp/commit/b72942fac998672a79a1ae3c03b340f7e629980b",
+      "advisory_url": "https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-wcr5-566p-9cwj",
+      "vuln_class": "arbitrary memory write: client-supplied rpc_tensor->data used by set_tensor without buffer bounds check",
+      "language": "cpp",
+      "tool": "semgrep",
+      "summary": "rpc_server::set_tensor trusts in_tensor->data from the wire; fix adds a buffer-range sanitize block.",
+      "notes": "Shares fix commit b72942fa (tag b3561) with CVE-2024-42478.",
+      "rule": "cves/CVE-2024-42479/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": [
+        {
+          "file": "ggml/src/ggml-rpc.cpp",
+          "start": 916,
+          "end": 918
+        },
+        {
+          "file": "ggml/src/ggml-rpc.cpp",
+          "start": 947,
+          "end": 949
+        },
+        {
+          "file": "ggml/src/ggml-rpc.cpp",
+          "start": 939,
+          "end": 941
+        },
+        {
+          "file": "ggml/src/ggml-rpc.cpp",
+          "start": 981,
+          "end": 983
+        }
+      ],
+      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+    },
+    {
+      "id": "CVE-2024-42478",
+      "repo": "ggml-org/llama.cpp",
+      "pre_sha": "6afd1a99dc9792096d4567ab9fa1ad530c81c6cd",
+      "post_sha": "b72942fac998672a79a1ae3c03b340f7e629980b",
+      "target_files": [
+        "ggml/src/ggml-rpc.cpp"
+      ],
+      "fix_url": "https://github.com/ggml-org/llama.cpp/commit/b72942fac998672a79a1ae3c03b340f7e629980b",
+      "advisory_url": "https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-5vm9-p64x-gqw9",
+      "vuln_class": "arbitrary memory read: client-supplied rpc_tensor->data used by get_tensor without buffer bounds check",
+      "language": "cpp",
+      "tool": "semgrep",
+      "summary": "rpc_server::get_tensor trusts in_tensor->data from the wire; fix adds a buffer-range sanitize block.",
+      "notes": "Shares fix commit b72942fa (tag b3561) with CVE-2024-42479; rule is the same as 42479 (copy), the row differs by advisory.",
+      "rule": "cves/CVE-2024-42478/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": [
+        {
+          "file": "ggml/src/ggml-rpc.cpp",
+          "start": 916,
+          "end": 918
+        },
+        {
+          "file": "ggml/src/ggml-rpc.cpp",
+          "start": 947,
+          "end": 949
+        },
+        {
+          "file": "ggml/src/ggml-rpc.cpp",
+          "start": 939,
+          "end": 941
+        },
+        {
+          "file": "ggml/src/ggml-rpc.cpp",
+          "start": 981,
+          "end": 983
+        }
+      ],
+      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+    },
+    {
+      "id": "CVE-2026-27940",
+      "repo": "ggml-org/llama.cpp",
+      "pre_sha": "da426cb25031928bcbc0d822bbd5ac3491ed4c13",
+      "post_sha": "418dea39cea85d3496c8b04a118c3b17f3940ad8",
+      "fix_url": "https://github.com/ggml-org/llama.cpp/commit/418dea39cea85d3496c8b04a118c3b17f3940ad8",
+      "advisory_url": "https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-3p4r-fq3f-q74v",
+      "vuln_class": "integer overflow in GGUF context mem_size computation (bypass of CVE-2025-53630)",
+      "language": "cpp",
+      "tool": "semgrep",
+      "target_files": [
+        "ggml/src/gguf.cpp"
+      ],
+      "summary": "mem_size = (n_tensors + 1)*ggml_tensor_overhead() + ctx->size has no overflow check; fix adds SIZE_MAX checks.",
+      "notes": "Tag b8146 (patched version) is the fix commit.",
+      "rule": "cves/CVE-2026-27940/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": [
+        {
+          "file": "ggml/src/gguf.cpp",
+          "start": 661,
+          "end": 664
+        },
+        {
+          "file": "ggml/src/gguf.cpp",
+          "start": 713,
+          "end": 741
+        }
+      ],
+      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
+    },
+    {
+      "id": "CVE-2026-21869",
+      "repo": "ggml-org/llama.cpp",
+      "pre_sha": "12568ca8c8176785f5da005a5be17064c72c5536",
+      "post_sha": "c78fb909b23758f5e418cf98a69bc8a0ef142fb8",
+      "fix_url": "https://github.com/ggml-org/llama.cpp/commit/c78fb909b23758f5e418cf98a69bc8a0ef142fb8",
+      "advisory_url": "https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-8947-pfff-2f3c",
+      "vuln_class": "negative client-supplied integer used in context-shift loop (heap buffer overflow)",
+      "language": "cpp",
+      "tool": "semgrep",
+      "target_files": [
+        "tools/server/server-task.cpp"
+      ],
+      "summary": "n_discard parsed from request JSON without a non-negative clamp; fix adds std::max(0, n_discard).",
+      "notes": "Advisory patched_versions is >= c78fb90, which is the fix commit.",
+      "rule": "cves/CVE-2026-21869/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": [
+        {
+          "file": "tools/server/server-task.cpp",
+          "start": 268,
+          "end": 278
+        }
+      ],
+      "noise_notes": "Whole-tree counts are in RESULTS.md; not confirmed beyond the fix site."
     }
   ]
 }

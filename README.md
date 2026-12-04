@@ -1,0 +1,49 @@
+# CVE detection rules for AI inference stacks
+
+Static-analysis rules for seven already-patched CVEs in fast-moving AI infrastructure projects: C++ (llama.cpp / ggml), Go (Ollama) and Python (vLLM, SGLang). Each rule is tested against the pre-patch commit (the fix's parent) and the post-patch commit (the fix). It must fire on the first and stay silent on the second. This is defensive detection research on public, fixed bugs. There is no exploit code.
+
+| CVE | Project | Lang | Class | Tool |
+|---|---|---|---|---|
+| CVE-2025-52566 | llama.cpp | C++ | int32 overflow of tokenizer result size | Semgrep |
+| CVE-2025-49847 | llama.cpp | C++ | size_t to int32 truncation in token_to_piece | Semgrep |
+| CVE-2025-53630 | llama.cpp | C++ | unchecked size_t accumulation in GGUF parser | Semgrep |
+| CVE-2024-37032 | Ollama | Go | path traversal via digest (taint) | Semgrep |
+| CVE-2024-45436 | Ollama | Go | zip slip (taint) | Semgrep |
+| CVE-2025-24357 | vLLM | Python | torch.load without weights_only | Semgrep |
+| CVE-2026-3989 | SGLang | Python | pickle.load of untrusted file | Semgrep and CodeQL |
+
+See [RESULTS.md](RESULTS.md) for the latest run and `cves/<CVE-ID>/README.md` for the advisory, SHAs and root cause of each.
+
+## Layout
+
+- `cves.json`: manifest (repo, pre/post SHAs, advisory and fix URLs, target files, tool).
+- `cves/<CVE-ID>/`: `rule.yaml` (Semgrep), `query.ql` + `qlpack.yml` (CodeQL, CVE-2026-3989 only), `test.sh`, `README.md`.
+- `scripts/fetch_sources.sh`: downloads pre/post tarballs from codeload.github.com into `work/<CVE-ID>/{pre,post}`.
+- `scripts/run_tests.py`: runs all rules, asserts the pre/post expectation, writes `RESULTS.md`.
+- `work/`, `.venv/`, `tools/` are git-ignored.
+
+## Setup and run
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install semgrep
+# optional, for the CodeQL row: unpack the CodeQL CLI bundle into tools/codeql
+bash scripts/fetch_sources.sh
+python3 scripts/run_tests.py        # exit 0 only if every row passes; writes RESULTS.md
+bash cves/CVE-2024-45436/test.sh    # a single CVE
+```
+
+The first CodeQL run builds Python databases of the SGLang trees (about 1.5 minutes each, cached in `work/codeql-db`). The harness sets a writable `HOME` for Semgrep (override with `TEST_HOME`).
+
+## What a pass means
+
+A CVE passes when its rule has at least one finding in the CVE's target files on the pre-patch tree and none there on the post-patch tree. Rules run over the whole tree; findings in other files are reported as noise in `RESULTS.md` and do not affect pass/fail.
+
+## Limitations
+
+- The rules are tuned to the fixed pattern. They encode the guard that the fix added (for example the `INT32_MAX` check, the digest regex, the `HasPrefix` check, `weights_only=True`) and are silent once it appears. They are variant detectors for these bugs, not general scanners, and several are tied to specific function names (`GetBlobsPath`, `llama_vocab::tokenize`).
+- Silence on the post-patch tree shows the rule recognizes the fix. It does not prove the rule finds unseen bugs.
+- Tool coverage: CodeQL was used for one CVE (Python). CodeQL C++ and Go were not attempted because they need a compilable build and module downloads. No Clang Static Analyzer checker was written: the sandbox has clang 15 and clang-tidy but no `scan-build` or clang development headers needed for plugin checkers.
+- Semgrep's C++ parser reports partial syntax errors on some llama.cpp files (for example raw strings). Matches were still found in the target regions, but a rule could miss code in unparsed regions.
+- CVE-2025-24357: the fix commit left one `torch.load` call in `vllm/lora/models.py` unpatched. The rule flags it on the post-patch tree. It is recorded as a known residual (`post_known_residual` in `cves.json`) and shown separately in `RESULTS.md`, so that row is "0 findings at fixed sites, 1 genuine unpatched site", not a literal 0.
+- Whole-tree noise on post-patch: CVE-2025-52566 flags 1 sibling unguarded copy in `tools/mtmd/mtmd.cpp`; the SGLang `pickle.load` rules flag 8 (Semgrep) and 11 (CodeQL) other sites, mostly trusted local files. These are leads, not confirmed vulnerabilities.
+- Fix-commit attribution: for llama.cpp the GitHub advisories link the fix commits. The advisories for Ollama (CVE-2024-37032, CVE-2024-45436), vLLM (CVE-2025-24357) and SGLang (CVE-2026-3989) did not link commits. Those pairs were chosen by matching the diff against the advisory description and should be treated as high-confidence but not advisory-confirmed.

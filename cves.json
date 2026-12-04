@@ -24,7 +24,8 @@
         "common/common.cpp"
       ],
       "summary": "llama_vocab::tokenize casts res.size() to int without checking the int32 limit; fix adds INT32_MIN overflow return.",
-      "notes": ""
+      "notes": "",
+      "rule": "cves/CVE-2025-52566/rule.yaml"
     },
     {
       "id": "CVE-2025-49847",
@@ -40,7 +41,8 @@
         "src/llama-vocab.cpp"
       ],
       "summary": "_try_copy compares int32 length with size_t token size; fix aborts when size exceeds INT32_MAX.",
-      "notes": "post_sha is a merge commit from a fork; pre_sha is its first parent (mainline)."
+      "notes": "post_sha is a merge commit from a fork; pre_sha is its first parent (mainline).",
+      "rule": "cves/CVE-2025-49847/rule.yaml"
     },
     {
       "id": "CVE-2025-53630",
@@ -56,7 +58,8 @@
         "ggml/src/gguf.cpp"
       ],
       "summary": "ctx->size += GGML_PAD(ggml_nbytes(..)) with no overflow check; fix adds SIZE_MAX - size < padded check.",
-      "notes": ""
+      "notes": "",
+      "rule": "cves/CVE-2025-53630/rule.yaml"
     },
     {
       "id": "CVE-2024-37032",
@@ -72,7 +75,8 @@
         "server/modelpath.go"
       ],
       "summary": "GetBlobsPath joins an unvalidated digest into a path; fix validates against ^sha256[:-][0-9a-fA-F]{64}$.",
-      "notes": "Fix commit by upstream; advisory patched in 0.1.34."
+      "notes": "Fix commit by upstream; advisory patched in 0.1.34.",
+      "rule": "cves/CVE-2024-37032/rule.yaml"
     },
     {
       "id": "CVE-2024-45436",
@@ -88,7 +92,8 @@
         "server/model.go"
       ],
       "summary": "parseFromZipFile creates files at filepath.Join(tempdir, f.Name); fix adds strings.HasPrefix containment check.",
-      "notes": ""
+      "notes": "",
+      "rule": "cves/CVE-2024-45436/rule.yaml"
     },
     {
       "id": "CVE-2025-24357",
@@ -107,7 +112,15 @@
         "vllm/assets/image.py"
       ],
       "summary": "torch.load on untrusted checkpoints can run pickle payloads; fix passes weights_only=True.",
-      "notes": ""
+      "notes": "",
+      "rule": "cves/CVE-2025-24357/rule.yaml",
+      "post_known_residual": [
+        {
+          "file": "vllm/lora/models.py",
+          "line_contains": "lora_bin_file_path",
+          "reason": "The upstream fix commit left this torch.load call without weights_only=True. The rule flags it correctly; it is a genuine unpatched site, not a false positive."
+        }
+      ]
     },
     {
       "id": "CVE-2026-3989",
@@ -118,12 +131,15 @@
       "advisory_url": "https://github.com/sgl-project/sglang/security/advisories/GHSA-hvwj-8w5g-28rg",
       "vuln_class": "unsafe deserialization: pickle.load of untrusted file",
       "language": "python",
-      "tool": "semgrep",
+      "tool": "semgrep+codeql",
       "target_files": [
         "scripts/playground/replay_request_dump.py"
       ],
       "summary": "replay_request_dump.py uses pickle.load(open(f,'rb')); fix uses SafeUnpickler-backed safe_pickle_load.",
-      "notes": ""
+      "notes": "",
+      "rule": "cves/CVE-2026-3989/rule.yaml",
+      "codeql_query": "cves/CVE-2026-3989/query.ql",
+      "codeql_language": "python"
     }
   ]
 }

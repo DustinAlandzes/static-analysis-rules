@@ -32,7 +32,9 @@
           "start": 3065,
           "end": 3100
         }
-      ]
+      ],
+      "fix_confirmed_by_advisory": true,
+      "noise_notes": "Whole tree: 1 sibling unguarded copy in tools/mtmd/mtmd.cpp (lead, not confirmed)."
     },
     {
       "id": "CVE-2025-49847",
@@ -56,7 +58,8 @@
           "start": 2570,
           "end": 2600
         }
-      ]
+      ],
+      "fix_confirmed_by_advisory": true
     },
     {
       "id": "CVE-2025-53630",
@@ -80,7 +83,8 @@
           "start": 630,
           "end": 645
         }
-      ]
+      ],
+      "fix_confirmed_by_advisory": true
     },
     {
       "id": "CVE-2024-37032",
@@ -97,7 +101,8 @@
       ],
       "summary": "GetBlobsPath joins an unvalidated digest into a path; fix validates against ^sha256[:-][0-9a-fA-F]{64}$.",
       "notes": "Fix commit by upstream; advisory patched in 0.1.34.",
-      "rule": "cves/CVE-2024-37032/rule.yaml"
+      "rule": "cves/CVE-2024-37032/rule.yaml",
+      "fix_confirmed_by_advisory": false
     },
     {
       "id": "CVE-2024-45436",
@@ -114,7 +119,8 @@
       ],
       "summary": "parseFromZipFile creates files at filepath.Join(tempdir, f.Name); fix adds strings.HasPrefix containment check.",
       "notes": "",
-      "rule": "cves/CVE-2024-45436/rule.yaml"
+      "rule": "cves/CVE-2024-45436/rule.yaml",
+      "fix_confirmed_by_advisory": false
     },
     {
       "id": "CVE-2025-24357",
@@ -142,7 +148,9 @@
           "line_contains": "tensors = torch.load(lora_bin_file_path, map_location=device)",
           "reason": "The upstream fix commit left this torch.load call without weights_only=True. The rule flags it correctly; it is a genuine unpatched site, not a false positive."
         }
-      ]
+      ],
+      "fix_confirmed_by_advisory": false,
+      "noise_notes": "Post-patch tree keeps one unpatched torch.load in vllm/lora/models.py (known residual)."
     },
     {
       "id": "CVE-2026-3989",
@@ -161,7 +169,251 @@
       "notes": "",
       "rule": "cves/CVE-2026-3989/rule.yaml",
       "codeql_query": "cves/CVE-2026-3989/query.ql",
-      "codeql_language": "python"
+      "codeql_language": "python",
+      "fix_confirmed_by_advisory": false,
+      "noise_notes": "Whole tree: 8 other pickle.load sites (Semgrep) and 11 (CodeQL), mostly trusted local files."
+    },
+    {
+      "id": "CVE-2024-2029",
+      "repo": "mudler/LocalAI",
+      "pre_sha": "c1966af2cf1d9664aa858cf2c858a2f6d308a51e",
+      "post_sha": "31a4c9c9d3abc58de2bdc5305419181c8b33eb1c",
+      "fix_url": "https://github.com/mudler/LocalAI/commit/31a4c9c9d3abc58de2bdc5305419181c8b33eb1c",
+      "advisory_url": "https://github.com/advisories/GHSA-wx43-g55g-2jf4",
+      "vuln_class": "OS command injection: sh -c with unsanitized file names (audioToWav)",
+      "target_files": [
+        "backend/go/transcribe/transcript.go"
+      ],
+      "summary": "audioToWav built `ffmpeg -i <src> ... <dst>` with fmt.Sprintf and ran it through /bin/sh -c; fix passes an argv slice to exec.Command with no shell.",
+      "notes": "Fixed in 2.10.0. Post still passes src as an ffmpeg argv element (option injection if a name starts with '-'), which the rule intentionally does not claim.",
+      "rule": "cves/CVE-2024-2029/rule.yaml",
+      "noise_notes": "Whole post-patch tree: 0 findings.",
+      "language": "go",
+      "tool": "semgrep",
+      "fix_confirmed_by_advisory": true
+    },
+    {
+      "id": "CVE-2024-5182",
+      "repo": "mudler/LocalAI",
+      "pre_sha": "a58ff00ab1cfcad4bf109b83823db1e2807999e4",
+      "post_sha": "1a3dedece06cab1acc3332055d285ac540a47f0e",
+      "fix_url": "https://github.com/mudler/LocalAI/commit/1a3dedece06cab1acc3332055d285ac540a47f0e",
+      "advisory_url": "https://github.com/advisories/GHSA-cpcx-r2gq-x893",
+      "vuln_class": "path traversal: unvalidated model/backend fields in loaded configs (arbitrary file delete)",
+      "target_files": [
+        "core/config/backend_config_loader.go"
+      ],
+      "summary": "Configs read from YAML were stored in the loader without checking Model/Backend for '..' or absolute paths; model deletion then removed the referenced file. Fix adds BackendConfig.Validate() and gates every store on it.",
+      "notes": "The advisory-named commit is titled 'bump grpcio' (#2362) but also contains the Validate() change; the deletion code in pkg/gallery and core/services/gallery.go is unchanged, so the rule detects the missing validation gate, not a source-to-os.Remove taint flow. Fixed in 2.16.0.",
+      "rule": "cves/CVE-2024-5182/rule.yaml",
+      "noise_notes": "Whole post-patch tree: 0 findings.",
+      "language": "go",
+      "tool": "semgrep",
+      "fix_confirmed_by_advisory": true
+    },
+    {
+      "id": "CVE-2024-42479",
+      "repo": "ggml-org/llama.cpp",
+      "pre_sha": "6afd1a99dc9792096d4567ab9fa1ad530c81c6cd",
+      "post_sha": "b72942fac998672a79a1ae3c03b340f7e629980b",
+      "target_files": [
+        "ggml/src/ggml-rpc.cpp"
+      ],
+      "fix_url": "https://github.com/ggml-org/llama.cpp/commit/b72942fac998672a79a1ae3c03b340f7e629980b",
+      "advisory_url": "https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-wcr5-566p-9cwj",
+      "vuln_class": "arbitrary memory write: client-supplied rpc_tensor->data used by set_tensor without buffer bounds check",
+      "language": "cpp",
+      "tool": "semgrep",
+      "summary": "rpc_server::set_tensor trusts in_tensor->data from the wire; fix adds a buffer-range sanitize block.",
+      "notes": "Shares fix commit b72942fa (tag b3561) with CVE-2024-42478.",
+      "rule": "cves/CVE-2024-42479/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": {
+        "pre": [
+          {
+            "file": "ggml/src/ggml-rpc.cpp",
+            "start": 893,
+            "end": 952
+          }
+        ],
+        "post": [
+          {
+            "file": "ggml/src/ggml-rpc.cpp",
+            "start": 905,
+            "end": 986
+          }
+        ]
+      },
+      "noise_notes": "Whole post-patch tree: 0 findings. Rule is shared with CVE-2024-42478; only functions that call deserialize_tensor are in scope.",
+      "parse_error_benign": [
+        "GGML_LOG_ERROR(",
+        "GGML_PRINT_DEBUG("
+      ]
+    },
+    {
+      "id": "CVE-2024-42478",
+      "repo": "ggml-org/llama.cpp",
+      "pre_sha": "6afd1a99dc9792096d4567ab9fa1ad530c81c6cd",
+      "post_sha": "b72942fac998672a79a1ae3c03b340f7e629980b",
+      "target_files": [
+        "ggml/src/ggml-rpc.cpp"
+      ],
+      "fix_url": "https://github.com/ggml-org/llama.cpp/commit/b72942fac998672a79a1ae3c03b340f7e629980b",
+      "advisory_url": "https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-5vm9-p64x-gqw9",
+      "vuln_class": "arbitrary memory read: client-supplied rpc_tensor->data used by get_tensor without buffer bounds check",
+      "language": "cpp",
+      "tool": "semgrep",
+      "summary": "rpc_server::get_tensor trusts in_tensor->data from the wire; fix adds a buffer-range sanitize block.",
+      "notes": "Shares fix commit b72942fa (tag b3561) with CVE-2024-42479; rule is the same as 42479 (copy), the row differs by advisory.",
+      "rule": "cves/CVE-2024-42478/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": {
+        "pre": [
+          {
+            "file": "ggml/src/ggml-rpc.cpp",
+            "start": 893,
+            "end": 952
+          }
+        ],
+        "post": [
+          {
+            "file": "ggml/src/ggml-rpc.cpp",
+            "start": 905,
+            "end": 986
+          }
+        ]
+      },
+      "noise_notes": "Whole post-patch tree: 0 findings. Same rule as CVE-2024-42479, so this row is not independent evidence.",
+      "parse_error_benign": [
+        "GGML_LOG_ERROR(",
+        "GGML_PRINT_DEBUG("
+      ]
+    },
+    {
+      "id": "CVE-2026-27940",
+      "repo": "ggml-org/llama.cpp",
+      "pre_sha": "da426cb25031928bcbc0d822bbd5ac3491ed4c13",
+      "post_sha": "418dea39cea85d3496c8b04a118c3b17f3940ad8",
+      "fix_url": "https://github.com/ggml-org/llama.cpp/commit/418dea39cea85d3496c8b04a118c3b17f3940ad8",
+      "advisory_url": "https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-3p4r-fq3f-q74v",
+      "vuln_class": "integer overflow in GGUF context mem_size computation (bypass of CVE-2025-53630)",
+      "language": "cpp",
+      "tool": "semgrep",
+      "target_files": [
+        "ggml/src/gguf.cpp"
+      ],
+      "summary": "mem_size = (n_tensors + 1)*ggml_tensor_overhead() + ctx->size has no overflow check; fix adds SIZE_MAX checks.",
+      "notes": "Tag b8146 (patched version) is the fix commit.",
+      "rule": "cves/CVE-2026-27940/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": {
+        "pre": [
+          {
+            "file": "ggml/src/gguf.cpp",
+            "start": 319,
+            "end": 740
+          }
+        ],
+        "post": [
+          {
+            "file": "ggml/src/gguf.cpp",
+            "start": 372,
+            "end": 817
+          }
+        ]
+      },
+      "noise_notes": "Rule is limited to gguf.cpp, where the GGUF tensor count is attacker-controlled. Without that scope the pattern reported 14 post-patch hits elsewhere, all constant or internal counts (for example `2*ggml_tensor_overhead()` in ggml-opt.cpp) plus a few counts derived from an already validated GGUF (llama-adapter.cpp:250, mtmd/clip.cpp:1352); none triaged as exploitable.",
+      "parse_error_benign": [
+        "GGML_LOG_ERROR(",
+        "GGML_PRINT_DEBUG("
+      ]
+    },
+    {
+      "id": "CVE-2026-21869",
+      "repo": "ggml-org/llama.cpp",
+      "pre_sha": "12568ca8c8176785f5da005a5be17064c72c5536",
+      "post_sha": "c78fb909b23758f5e418cf98a69bc8a0ef142fb8",
+      "fix_url": "https://github.com/ggml-org/llama.cpp/commit/c78fb909b23758f5e418cf98a69bc8a0ef142fb8",
+      "advisory_url": "https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-8947-pfff-2f3c",
+      "vuln_class": "negative client-supplied integer used in context-shift loop (heap buffer overflow)",
+      "language": "cpp",
+      "tool": "semgrep",
+      "target_files": [
+        "tools/server/server-task.cpp"
+      ],
+      "summary": "n_discard parsed from request JSON without a non-negative clamp; fix adds std::max(0, n_discard).",
+      "notes": "Advisory patched_versions is >= c78fb90, which is the fix commit.",
+      "rule": "cves/CVE-2026-21869/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": [
+        {
+          "file": "tools/server/server-task.cpp",
+          "start": 268,
+          "end": 278
+        }
+      ],
+      "noise_notes": "Whole post-patch tree: 0 findings. Rule only knows JSON keys containing `discard` or `shift`; sibling signed fields are not covered."
+    },
+    {
+      "id": "CVE-2025-62164",
+      "repo": "vllm-project/vllm",
+      "pre_sha": "db6f28d89832326520afecfab4672c7eca8c1147",
+      "post_sha": "58fab50d82838d5014f4a14d991fdb9352c9c84b",
+      "fix_url": "https://github.com/vllm-project/vllm/commit/58fab50d82838d5014f4a14d991fdb9352c9c84b",
+      "advisory_url": "https://github.com/vllm-project/vllm/security/advisories/GHSA-mrw7-hf4f-83pf",
+      "vuln_class": "torch.load of user-supplied prompt embeds (sparse tensor memory corruption, DoS/possible RCE) reachable without an opt-in gate",
+      "language": "python",
+      "tool": "semgrep",
+      "target_files": [
+        "vllm/entrypoints/renderer.py"
+      ],
+      "summary": "load_prompt_embeds torch.load()s client base64 bytes; fix makes it require --enable-prompt-embeds.",
+      "notes": "Fix commit is the squash of PR #27204 (Require flag for loading text and image embeds). The rule flags a torch.load in a function that never checks an enable_*embeds flag; it does not check sparse-tensor invariants.",
+      "rule": "cves/CVE-2025-62164/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": null,
+      "noise_notes": "Rule is limited to entrypoints/. Without that scope it also reported vllm/model_executor/models/adapters.py:93, a `weights_only=True` load of local file bytes that is not a request path."
+    },
+    {
+      "id": "CVE-2025-66455",
+      "repo": "InternLM/lmdeploy",
+      "pre_sha": "eb94bd8cb4155eb055e2404d8304a7af089a6099",
+      "post_sha": "f05b4ad8bf2e2d84101a1d63b3c44fadd99223b2",
+      "fix_url": "https://github.com/InternLM/lmdeploy/commit/f05b4ad8bf2e2d84101a1d63b3c44fadd99223b2",
+      "advisory_url": "https://github.com/InternLM/lmdeploy/security/advisories/GHSA-2vh9-42vm-xmv2",
+      "vuln_class": "pickle deserialization of peer-supplied ZMQ messages (RCE)",
+      "language": "python",
+      "tool": "semgrep",
+      "target_files": [
+        "lmdeploy/pytorch/disagg/conn/engine_conn.py"
+      ],
+      "summary": "handle_zmq_recv used recv_pyobj() (pickle.loads); fix switches to recv_json plus pydantic validation.",
+      "notes": "Fix commit is squash of PR #4812 (backport of #4804). Advisory lists fixed in v0.16.0 and references the fix commit.",
+      "rule": "cves/CVE-2025-66455/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": null,
+      "noise_notes": "Whole post-patch tree: 0 findings."
+    },
+    {
+      "id": "CVE-2026-59820",
+      "repo": "BerriAI/litellm",
+      "pre_sha": "e828a91eeefbc2e6e5fe7a34ddd40a5201216b15",
+      "post_sha": "6a15adcd64137d37f73dee76dfe7481f8c2d9196",
+      "fix_url": "https://github.com/BerriAI/litellm/commit/6a15adcd64137d37f73dee76dfe7481f8c2d9196",
+      "advisory_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-5jmr-gcrj-2c9q",
+      "vuln_class": "zip entry path traversal in skill archive extraction",
+      "language": "python",
+      "tool": "semgrep",
+      "target_files": [
+        "litellm/llms/litellm_proxy/skills/prompt_injection.py",
+        "litellm/llms/litellm_proxy/skills/sandbox_executor.py"
+      ],
+      "summary": "Zip member names used as dict keys and later joined to a temp dir without containment check.",
+      "notes": "Fix commit is from PR #25475. Advisory references both the commit and PR #25475.",
+      "rule": "cves/CVE-2026-59820/rule.yaml",
+      "fix_confirmed_by_advisory": true,
+      "fix_regions": null,
+      "noise_notes": "Whole post-patch tree: 0 findings. Only the `d[n] = z.read(n)` loop form and the items()/open(..., 'wb') form are recognised."
     }
   ]
 }

@@ -79,6 +79,33 @@ def run_codeql(cve, variant, query, lang):
     return res
 
 
+def synthetic_tests(cve):
+    """Run `semgrep --test` on cves/<ID>/ when it ships annotated sample files.
+
+    Returns None when there are no samples, else (passed_rules, total_rules,
+    matched_lines, expected_lines)."""
+    d = ROOT / "cves" / cve
+    if not (d / "rule.yaml").exists() or not any(
+            f.stem == "rule" and f.suffix != ".yaml" for f in d.iterdir()):
+        return None
+    p = subprocess.run([str(SEMGREP), "--test", "--json", "--metrics=off", "--disable-version-check",
+                        str(d)], capture_output=True, text=True, env=env())
+    try:
+        j = json.loads(p.stdout)
+    except ValueError:
+        return (0, 1, 0, 1)
+    checks = [c for f in j["results"].values() for c in f["checks"].values()]
+    passed = sum(1 for c in checks if c["passed"] and not c["errors"])
+    exp = matched = 0
+    for c in checks:
+        for m in c["matches"].values():
+            e, r = set(m["expected_lines"]), set(m["reported_lines"])
+            exp += len(e); matched += len(e & r)
+    if j.get("config_with_errors") or not checks:
+        return (0, max(len(checks), 1), matched, max(exp, 1))
+    return (passed, len(checks), matched, exp)
+
+
 def source_line(cve, variant, rel, line):
     try:
         return (WORK / cve / variant / rel).read_text(errors="replace").splitlines()[line - 1]
@@ -96,9 +123,15 @@ def evaluate(c, tool, finder):
         # Partial-parse spans overlapping a declared fix region (or anywhere in a target
         # file when the CVE declares no region) mean a 0 could be "unparsed", not "clean".
         regions = c.get("fix_regions")
+        if isinstance(regions, dict):  # per-variant regions: {"pre": [...], "post": [...]}
+            regions = regions.get(v)
+        # `parse_error_benign` lists substrings of single-line spans that are known not to
+        # hold a sink (logging macros whose PRIu64 string concatenation Semgrep cannot parse).
+        benign = c.get("parse_error_benign", [])
         unparsed = [e for e in LAST_PARSE_ERRORS if e[0] in targets and
                     (not regions or any(e[0] == r["file"] and e[1] <= r["end"] and e[2] >= r["start"]
-                                        for r in regions))]
+                                        for r in regions)) and
+                    not (e[1] == e[2] and any(b in source_line(cve, v, e[0], e[1]) for b in benign))]
         scoped = [f for f in allf if f[0] in targets]
         residual = []
         if v == "post":
@@ -130,17 +163,27 @@ def main():
                 sys.exit(f"missing work/{cve}/{v}; run bash scripts/fetch_sources.sh")
         print(f"[{cve}] semgrep", flush=True)
         r = evaluate(c, "Semgrep", lambda v: run_semgrep(ROOT / c["rule"], WORK / cve / v))
+        r["synthetic"] = synthetic_tests(cve)
+        r["pass"] = r["pass"] and (r["synthetic"] is None or r["synthetic"][0] == r["synthetic"][1])
         rows.append((c, r))
         if c.get("codeql_query"):
             print(f"[{cve}] codeql", flush=True)
             r = evaluate(c, "CodeQL", lambda v: run_codeql(cve, v, c["codeql_query"], c["codeql_language"]))
+            r["synthetic"] = None
             rows.append((c, r))
     for c, r in rows:
         print(f"{c['id']:15} {r['tool']:8} pre={len(r['pre']['scoped'])} post={len(r['post']['scoped'])}"
-              f" post_residual={len(r['post']['residual'])} {'PASS' if r['pass'] else 'FAIL'}")
+              f" post_residual={len(r['post']['residual'])} synthetic={fmt_syn(r['synthetic'])}"
+              f" {'PASS' if r['pass'] else 'FAIL'}")
     if not a.only:
         write_results(rows)
     return 0 if all(r["pass"] for _, r in rows) else 1
+
+
+def fmt_syn(syn):
+    if syn is None:
+        return "no"
+    return f"yes ({syn[0]}/{syn[1]} rules, {syn[2]}/{syn[3]} lines)"
 
 
 def write_results(rows):
@@ -150,14 +193,15 @@ def write_results(rows):
          "and no parse errors overlapping the fix site (`fix_regions` in `cves.json`). It does not mean the whole post-patch tree is silent: "
          "see the whole-tree table below, where several rules still report findings elsewhere "
          "and one CVE has a known unpatched site.", "",
-         "| CVE | Repo | Tool | Pre SHA | Post SHA | Pre findings | Post findings | Result |",
-         "|---|---|---|---|---|---|---|---|"]
+         "| CVE | Repo | Tool | Pre SHA | Post SHA | Pre findings | Post findings | Synthetic | Advisory-confirmed fix | Result |",
+         "|---|---|---|---|---|---|---|---|---|---|"]
     for c, r in rows:
         post = str(len(r["post"]["scoped"]))
         if r["post"]["residual"]:
             post += f" (+{len(r['post']['residual'])} known residual, see below)"
         L.append(f"| {c['id']} | {c['repo']} | {r['tool']} | `{c['pre_sha'][:10]}` | `{c['post_sha'][:10]}` | "
-                 f"{len(r['pre']['scoped'])} | {post} | {'PASS' if r['pass'] else 'FAIL'} |")
+                 f"{len(r['pre']['scoped'])} | {post} | {fmt_syn(r['synthetic'])} | "
+                 f"{'yes' if c.get('fix_confirmed_by_advisory') else 'no'} | {'PASS' if r['pass'] else 'FAIL'} |")
     L += ["", "## Whole-tree noise on post-patch source", "",
           "Findings outside the CVE's target files, run over the complete post-patch checkout. "
           "These are not test failures. They are either sibling instances of the same pattern "
@@ -173,6 +217,11 @@ def write_results(rows):
         for c, r in res:
             for rr in c["post_known_residual"]:
                 L.append(f"- {c['id']} ({r['tool']}): `{rr['file']}` {rr['reason']}")
+    notes = [(c, r) for c, r in rows if c.get("noise_notes") and r["tool"] == "Semgrep"]
+    if notes:
+        L += ["", "## Noise notes", ""] + [f"- {c['id']}: {c['noise_notes']}" for c, _ in notes]
+    L += ["", "Synthetic = `semgrep --test` on `cves/<ID>/rule.<ext>` (`ruleid:`/`ok:` annotations), "
+          "including a guard-on-unrelated-variable case that must still fire."]
     (ROOT / "RESULTS.md").write_text("\n".join(L) + "\n")
 
 

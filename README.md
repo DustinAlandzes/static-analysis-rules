@@ -48,3 +48,9 @@ A CVE passes when its rule has at least one finding in the CVE's target files on
 - CVE-2025-24357: the fix commit left one `torch.load` call in `vllm/lora/models.py` unpatched. The rule flags it on the post-patch tree. It is recorded as a known residual (`post_known_residual` in `cves.json`) and shown separately in `RESULTS.md`, so that row is "0 findings at fixed sites, 1 genuine unpatched site", not a literal 0.
 - Whole-tree noise on post-patch: CVE-2025-52566 flags 1 sibling unguarded copy in `tools/mtmd/mtmd.cpp`; the SGLang `pickle.load` rules flag 8 (Semgrep) and 11 (CodeQL) other sites, mostly trusted local files. These are leads, not confirmed vulnerabilities.
 - Fix-commit attribution: for llama.cpp the GitHub advisories link the fix commits. The advisories for Ollama (CVE-2024-37032, CVE-2024-45436), vLLM (CVE-2025-24357) and SGLang (CVE-2026-3989) did not link commits. Those pairs were chosen by matching the diff against the advisory description and should be treated as high-confidence but not advisory-confirmed.
+
+## Synthetic samples and manifest fields
+
+Each Semgrep rule directory may ship `rule.<ext>` next to `rule.yaml`, annotated with `ruleid:` / `ok:` comments. `scripts/run_tests.py` runs `semgrep --test` on them and fails the run if any rule fails; `RESULTS.md` has a Synthetic column. Every sample set includes a vulnerable case, a guard on an unrelated variable (must still fire) and a correctly guarded case (must stay silent). Limits: the CVE-2024-37032 rule is bound to the function name `GetBlobsPath`, CVE-2025-49847 to the `_try_copy` lambda signature, and CVE-2025-52566 to `llama_vocab::tokenize`, so their samples reuse those shapes.
+
+`cves.json` entries accept optional `fix_confirmed_by_advisory` (bool, false when the fix commit was matched by diff instead of linked by the advisory) and `noise_notes` (string, whole-tree noise), both shown in `RESULTS.md`.

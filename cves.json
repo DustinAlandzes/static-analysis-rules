@@ -32,7 +32,9 @@
           "start": 3065,
           "end": 3100
         }
-      ]
+      ],
+      "fix_confirmed_by_advisory": true,
+      "noise_notes": "Whole tree: 1 sibling unguarded copy in tools/mtmd/mtmd.cpp (lead, not confirmed)."
     },
     {
       "id": "CVE-2025-49847",
@@ -56,7 +58,8 @@
           "start": 2570,
           "end": 2600
         }
-      ]
+      ],
+      "fix_confirmed_by_advisory": true
     },
     {
       "id": "CVE-2025-53630",
@@ -80,7 +83,8 @@
           "start": 630,
           "end": 645
         }
-      ]
+      ],
+      "fix_confirmed_by_advisory": true
     },
     {
       "id": "CVE-2024-37032",
@@ -97,7 +101,8 @@
       ],
       "summary": "GetBlobsPath joins an unvalidated digest into a path; fix validates against ^sha256[:-][0-9a-fA-F]{64}$.",
       "notes": "Fix commit by upstream; advisory patched in 0.1.34.",
-      "rule": "cves/CVE-2024-37032/rule.yaml"
+      "rule": "cves/CVE-2024-37032/rule.yaml",
+      "fix_confirmed_by_advisory": false
     },
     {
       "id": "CVE-2024-45436",
@@ -114,7 +119,8 @@
       ],
       "summary": "parseFromZipFile creates files at filepath.Join(tempdir, f.Name); fix adds strings.HasPrefix containment check.",
       "notes": "",
-      "rule": "cves/CVE-2024-45436/rule.yaml"
+      "rule": "cves/CVE-2024-45436/rule.yaml",
+      "fix_confirmed_by_advisory": false
     },
     {
       "id": "CVE-2025-24357",
@@ -142,7 +148,9 @@
           "line_contains": "tensors = torch.load(lora_bin_file_path, map_location=device)",
           "reason": "The upstream fix commit left this torch.load call without weights_only=True. The rule flags it correctly; it is a genuine unpatched site, not a false positive."
         }
-      ]
+      ],
+      "fix_confirmed_by_advisory": false,
+      "noise_notes": "Post-patch tree keeps one unpatched torch.load in vllm/lora/models.py (known residual)."
     },
     {
       "id": "CVE-2026-3989",
@@ -161,7 +169,9 @@
       "notes": "",
       "rule": "cves/CVE-2026-3989/rule.yaml",
       "codeql_query": "cves/CVE-2026-3989/query.ql",
-      "codeql_language": "python"
+      "codeql_language": "python",
+      "fix_confirmed_by_advisory": false,
+      "noise_notes": "Whole tree: 8 other pickle.load sites (Semgrep) and 11 (CodeQL), mostly trusted local files."
     }
   ]
 }

@@ -1,0 +1,129 @@
+{
+  "tools": {
+    "semgrep": "1.188.0 installed in .venv (needs HOME=<writable dir>, SEMGREP_SEND_METRICS=off)",
+    "codeql": "2.27.6 in tools/codeql (gitignored); `codeql pack install` of codeql/cpp-all works (ghcr.io reachable). Use HOME=<writable dir>. C++ DB creation needs compile; llama.cpp DBs can use --build-mode=none.",
+    "clang": "clang 15.0.7 and clang-tidy present; scan-build and clang dev headers (plugin checkers) absent",
+    "go": "1.25.1",
+    "python": "3.11",
+    "env": "export HOME=/tmp/semhome SEMGREP_SEND_METRICS=off (default HOME is read-only)",
+    "fetch": "git clone of upstream is blocked; scripts/fetch_sources.sh uses codeload tarballs"
+  },
+  "cves": [
+    {
+      "id": "CVE-2025-52566",
+      "repo": "ggml-org/llama.cpp",
+      "pre_sha": "8308f98c7fb778e54bf75538f5234d8bd20915e9",
+      "post_sha": "dd6e6d0b6a4bbe3ebfc931d1eb14db2f2b1d70af",
+      "fix_url": "https://github.com/ggml-org/llama.cpp/commit/dd6e6d0b6a4bbe3ebfc931d1eb14db2f2b1d70af",
+      "advisory_url": "https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-7rxv-5jhh-j6xx",
+      "vuln_class": "signed/unsigned and int32 truncation of tokenizer result size",
+      "language": "cpp",
+      "tool": "semgrep",
+      "target_files": [
+        "src/llama-vocab.cpp",
+        "common/common.cpp"
+      ],
+      "summary": "llama_vocab::tokenize casts res.size() to int without checking the int32 limit; fix adds INT32_MIN overflow return.",
+      "notes": ""
+    },
+    {
+      "id": "CVE-2025-49847",
+      "repo": "ggml-org/llama.cpp",
+      "pre_sha": "80709b70a2f87c13ccaf1480b799393109996789",
+      "post_sha": "3cfbbdb44e08fd19429fed6cc85b982a91f0efd5",
+      "fix_url": "https://github.com/ggml-org/llama.cpp/commit/3cfbbdb44e08fd19429fed6cc85b982a91f0efd5",
+      "advisory_url": "https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-8wwf-w4qm-gpqr",
+      "vuln_class": "size_t to int32_t truncation in token_to_piece _try_copy bound check",
+      "language": "cpp",
+      "tool": "semgrep",
+      "target_files": [
+        "src/llama-vocab.cpp"
+      ],
+      "summary": "_try_copy compares int32 length with size_t token size; fix aborts when size exceeds INT32_MAX.",
+      "notes": "post_sha is a merge commit from a fork; pre_sha is its first parent (mainline)."
+    },
+    {
+      "id": "CVE-2025-53630",
+      "repo": "ggml-org/llama.cpp",
+      "pre_sha": "ffd59e7d18a76459d5c31ba97073c7c9d73cb752",
+      "post_sha": "26a48ad699d50b6268900062661bd22f3e792579",
+      "fix_url": "https://github.com/ggml-org/llama.cpp/commit/26a48ad699d50b6268900062661bd22f3e792579",
+      "advisory_url": "https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-vgg9-87g3-85w8",
+      "vuln_class": "unchecked size_t accumulation overflow in GGUF tensor size",
+      "language": "cpp",
+      "tool": "semgrep",
+      "target_files": [
+        "ggml/src/gguf.cpp"
+      ],
+      "summary": "ctx->size += GGML_PAD(ggml_nbytes(..)) with no overflow check; fix adds SIZE_MAX - size < padded check.",
+      "notes": ""
+    },
+    {
+      "id": "CVE-2024-37032",
+      "repo": "ollama/ollama",
+      "pre_sha": "026869915febc078a4ff069b908b1b95aec1275c",
+      "post_sha": "2a21363bb756a7341d3d577f098583865bd7603f",
+      "fix_url": "https://github.com/ollama/ollama/commit/2a21363bb756a7341d3d577f098583865bd7603f",
+      "advisory_url": "https://github.com/ollama/ollama/security/advisories/GHSA-8hqg-whrw-pv92",
+      "vuln_class": "path traversal via unvalidated digest used in filepath.Join",
+      "language": "go",
+      "tool": "semgrep",
+      "target_files": [
+        "server/modelpath.go"
+      ],
+      "summary": "GetBlobsPath joins an unvalidated digest into a path; fix validates against ^sha256[:-][0-9a-fA-F]{64}$.",
+      "notes": "Fix commit by upstream; advisory patched in 0.1.34."
+    },
+    {
+      "id": "CVE-2024-45436",
+      "repo": "ollama/ollama",
+      "pre_sha": "4d311eb731bb59512bcd17f1f33d60f3d9022837",
+      "post_sha": "123a722a6f541e300bc8e34297ac378ebe23f527",
+      "fix_url": "https://github.com/ollama/ollama/commit/123a722a6f541e300bc8e34297ac378ebe23f527",
+      "advisory_url": "https://github.com/ollama/ollama/security/advisories/GHSA-846m-99qv-67mg",
+      "vuln_class": "zip slip: archive member name joined into extraction path without containment check",
+      "language": "go",
+      "tool": "semgrep",
+      "target_files": [
+        "server/model.go"
+      ],
+      "summary": "parseFromZipFile creates files at filepath.Join(tempdir, f.Name); fix adds strings.HasPrefix containment check.",
+      "notes": ""
+    },
+    {
+      "id": "CVE-2025-24357",
+      "repo": "vllm-project/vllm",
+      "pre_sha": "24b0205f58c28e05ac060ec6f0e4defe8e9c32eb",
+      "post_sha": "d3d6bb13fb62da3234addf6574922a4ec0513d04",
+      "fix_url": "https://github.com/vllm-project/vllm/commit/d3d6bb13fb62da3234addf6574922a4ec0513d04",
+      "advisory_url": "https://github.com/vllm-project/vllm/security/advisories/GHSA-rh4j-5rhw-hr54",
+      "vuln_class": "unsafe deserialization: torch.load without weights_only=True",
+      "language": "python",
+      "tool": "semgrep",
+      "target_files": [
+        "vllm/model_executor/model_loader/weight_utils.py",
+        "vllm/lora/models.py",
+        "vllm/prompt_adapter/utils.py",
+        "vllm/assets/image.py"
+      ],
+      "summary": "torch.load on untrusted checkpoints can run pickle payloads; fix passes weights_only=True.",
+      "notes": ""
+    },
+    {
+      "id": "CVE-2026-3989",
+      "repo": "sgl-project/sglang",
+      "pre_sha": "8d4fca59080e9451af87d7af817fe5040796e772",
+      "post_sha": "5fc5c18bed4a4109082d9b14197ed33de1499231",
+      "fix_url": "https://github.com/sgl-project/sglang/commit/5fc5c18bed4a4109082d9b14197ed33de1499231",
+      "advisory_url": "https://github.com/sgl-project/sglang/security/advisories/GHSA-hvwj-8w5g-28rg",
+      "vuln_class": "unsafe deserialization: pickle.load of untrusted file",
+      "language": "python",
+      "tool": "semgrep",
+      "target_files": [
+        "scripts/playground/replay_request_dump.py"
+      ],
+      "summary": "replay_request_dump.py uses pickle.load(open(f,'rb')); fix uses SafeUnpickler-backed safe_pickle_load.",
+      "notes": ""
+    }
+  ]
+}

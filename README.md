@@ -1,16 +1,25 @@
 # CVE detection rules for AI inference stacks
 
-Static-analysis rules for seven already-patched CVEs in fast-moving AI infrastructure projects: C++ (llama.cpp / ggml), Go (Ollama) and Python (vLLM, SGLang). Each rule is tested against the pre-patch commit (the fix's parent) and the post-patch commit (the fix). It must fire on the first and stay silent on the second. This is defensive detection research on public, fixed bugs. There is no exploit code.
+Static-analysis rules for sixteen already-patched CVEs in fast-moving AI infrastructure projects: C++ (llama.cpp / ggml), Go (Ollama, LocalAI) and Python (vLLM, SGLang, LMDeploy, LiteLLM). Each rule is tested against the pre-patch commit (the fix's parent) and the post-patch commit (the fix). It must fire on the first and stay silent on the second. This is defensive detection research on public, fixed bugs. There is no exploit code.
 
-| CVE | Project | Lang | Class | Tool |
-|---|---|---|---|---|
-| CVE-2025-52566 | llama.cpp | C++ | int32 overflow of tokenizer result size | Semgrep |
-| CVE-2025-49847 | llama.cpp | C++ | size_t to int32 truncation in token_to_piece | Semgrep |
-| CVE-2025-53630 | llama.cpp | C++ | unchecked size_t accumulation in GGUF parser | Semgrep |
-| CVE-2024-37032 | Ollama | Go | path traversal via digest (taint, single function) | Semgrep |
-| CVE-2024-45436 | Ollama | Go | zip slip | Semgrep |
-| CVE-2025-24357 | vLLM | Python | torch.load without weights_only | Semgrep |
-| CVE-2026-3989 | SGLang | Python | pickle.load of untrusted file | Semgrep and CodeQL |
+| CVE | Project | Lang | Class | Tool | Fix confirmed by advisory |
+|---|---|---|---|---|---|
+| CVE-2025-52566 | llama.cpp | C++ | int32 overflow of tokenizer result size | Semgrep | yes |
+| CVE-2025-49847 | llama.cpp | C++ | size_t to int32 truncation in token_to_piece | Semgrep | yes |
+| CVE-2025-53630 | llama.cpp | C++ | unchecked size_t accumulation in GGUF parser | Semgrep | yes |
+| CVE-2024-37032 | Ollama | Go | path traversal via digest (taint, single function) | Semgrep | no |
+| CVE-2024-45436 | Ollama | Go | zip slip | Semgrep | no |
+| CVE-2025-24357 | vLLM | Python | torch.load without weights_only | Semgrep | no |
+| CVE-2026-3989 | SGLang | Python | pickle.load of untrusted file | Semgrep and CodeQL | no |
+| CVE-2024-2029 | LocalAI | Go | OS command injection via sh -c with file names | Semgrep | yes |
+| CVE-2024-5182 | LocalAI | Go | path traversal via unvalidated model/backend fields | Semgrep | yes |
+| CVE-2024-42479 | llama.cpp | C++ | RPC arbitrary memory write (set_tensor, no bounds check) | Semgrep | yes |
+| CVE-2024-42478 | llama.cpp | C++ | RPC arbitrary memory read (get_tensor, no bounds check) | Semgrep | yes |
+| CVE-2026-27940 | llama.cpp | C++ | integer overflow in GGUF mem_size (bypass of CVE-2025-53630) | Semgrep | yes |
+| CVE-2026-21869 | llama.cpp | C++ | negative client integer in context-shift loop | Semgrep | yes |
+| CVE-2025-62164 | vLLM | Python | torch.load of prompt embeds without opt-in gate | Semgrep | yes |
+| CVE-2025-66455 | LMDeploy | Python | pickle deserialization of ZMQ messages | Semgrep | yes |
+| CVE-2026-59820 | LiteLLM | Python | zip entry path traversal in skill extraction | Semgrep | yes |
 
 See [RESULTS.md](RESULTS.md) for the latest run and `cves/<CVE-ID>/README.md` for the advisory, SHAs and root cause of each.
 
@@ -54,3 +63,11 @@ A CVE passes when its rule has at least one finding in the CVE's target files on
 Each Semgrep rule directory may ship `rule.<ext>` next to `rule.yaml`, annotated with `ruleid:` / `ok:` comments. `scripts/run_tests.py` runs `semgrep --test` on them and fails the run if any rule fails; `RESULTS.md` has a Synthetic column. Every sample set includes a vulnerable case, a guard on an unrelated variable (must still fire) and a correctly guarded case (must stay silent). Limits: the CVE-2024-37032 rule is bound to the function name `GetBlobsPath`, CVE-2025-49847 to the `_try_copy` lambda signature, and CVE-2025-52566 to `llama_vocab::tokenize`, so their samples reuse those shapes.
 
 `cves.json` entries accept optional `fix_confirmed_by_advisory` (bool, false when the fix commit was matched by diff instead of linked by the advisory) and `noise_notes` (string, whole-tree noise), both shown in `RESULTS.md`.
+
+## Batch 2 notes
+
+- Added nine CVEs: LocalAI (CVE-2024-2029, CVE-2024-5182), llama.cpp (CVE-2024-42479, CVE-2024-42478, CVE-2026-27940, CVE-2026-21869), vLLM (CVE-2025-62164), LMDeploy (CVE-2025-66455) and LiteLLM (CVE-2026-59820). All use Semgrep. CVE-2024-42478 and CVE-2024-42479 share one fix commit (b72942fa) and the same rule logic; the rows differ by advisory.
+- Substitutions: LocalAI, LMDeploy and LiteLLM replace the originally suggested Ollama/SGLang-only targets because they had advisories with linkable fix commits. `git clone` of upstream is blocked in the sandbox, so sources come from codeload tarballs.
+- Whole-tree noise: rules run over the entire tree, so findings outside the fixed files appear as noise in `RESULTS.md` and per-CVE `noise_notes`. They are leads, not confirmed bugs, and do not affect pass/fail.
+- Caveats: CVE-2024-5182's advisory-named commit is titled "bump grpcio" but contains the Validate() change. CVE-2024-2029's post-patch still passes file names as ffmpeg argv elements (option injection), which the rule does not cover. CVE-2025-62164's rule flags `torch.load` in functions that never check an opt-in flag, so it is a fix recognizer.
+- Clang Static Analyzer checkers were not built: the sandbox has no clang development headers or `scan-build`. CodeQL is used only for CVE-2026-3989.
